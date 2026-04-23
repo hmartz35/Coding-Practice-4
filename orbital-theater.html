@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbital Theater · NSS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--bg:#06090E;--bg-1:#0A0D12;--surface:#0F141D;--surface-2:#151C28;--surface-3:#1C2434;--border:#1F2735;--border-2:#2B3446;--divider:#171D27;--ink:#F5F7FA;--ink-2:#C8D0DC;--ink-3:#8B95A3;--ink-4:#5A6574;--accent:#6DD9FF;--accent-bright:#8EE3FF;--accent-soft:rgba(109,217,255,.10);--accent-border:rgba(109,217,255,.28);--warm:#FFB186;--danger:#FF7A8A;--success:#7DDBB0;--violet:#B8A0FF;--display:'Instrument Serif',Georgia,serif;--ui:'Inter',-apple-system,system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--r-sm:6px;--r:10px;--r-lg:14px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;height:100%;overflow:hidden}
+.bar{position:fixed;top:0;left:0;right:0;z-index:30;background:rgba(6,9,14,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--border)}
+.bar-in{padding:10px clamp(14px,2vw,24px);display:flex;justify-content:space-between;align-items:center;gap:20px;font-family:var(--mono);font-size:11.5px;color:var(--ink-3);flex-wrap:wrap}
+.bar .home{color:var(--ink-2);text-decoration:none;font-family:var(--ui);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.bar .home::before{content:"←";color:var(--accent)}
+.bar .home:hover{color:var(--accent)}
+.bar .brand{color:var(--ink);font-family:var(--ui);font-size:13px;font-weight:500}
+.bar .brand::before{content:"";display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;margin-right:8px;vertical-align:1px;box-shadow:0 0 10px rgba(109,217,255,.6)}
+.bar .sep{color:var(--ink-4);opacity:.6}
+.bar button,.bar select{background:transparent;border:1px solid var(--border-2);color:var(--ink-3);font-family:var(--ui);font-size:12px;padding:4px 10px;border-radius:var(--r-sm);cursor:pointer;transition:.15s}
+.bar button:hover,.bar select:hover{color:var(--accent);border-color:var(--accent)}
+#canvas-wrap{position:fixed;inset:0;z-index:1}
+#canvas-wrap canvas{display:block;width:100%;height:100%;cursor:grab}
+#canvas-wrap canvas.dragging{cursor:grabbing}
+.loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;background:var(--bg);flex-direction:column;gap:18px;font-family:var(--mono);font-size:12px;color:var(--ink-3);transition:opacity .5s}
+.loading.done{opacity:0;pointer-events:none}
+.loading .pulse{width:40px;height:40px;border:2px solid var(--accent);border-radius:50%;border-top-color:transparent;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.overlay{position:fixed;z-index:10;pointer-events:auto}
+.tl{left:max(14px,2vw);top:60px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 28px)}
+.tl .chip{background:rgba(15,20,29,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border-2);padding:6px 12px;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);border-radius:100px;letter-spacing:.02em}
+.tl .chip.a{color:var(--accent);border-color:var(--accent-border);background:rgba(109,217,255,.1)}
+.tl .chip.w{color:var(--warm);border-color:rgba(255,177,134,.3)}
+.hero-title{position:fixed;left:max(14px,2vw);top:100px;z-index:10;max-width:420px;pointer-events:none}
+.hero-title .eye{font-family:var(--mono);font-size:10.5px;color:var(--ink-4);letter-spacing:.06em;margin-bottom:10px}
+.hero-title h1{font-family:var(--display);font-size:clamp(36px,4.5vw,52px);font-weight:400;line-height:1;margin:0;letter-spacing:-.02em;color:var(--ink)}
+.hero-title h1 i{font-style:italic;color:var(--accent)}
+.hero-title p{font-family:var(--ui);font-size:13px;color:var(--ink-3);margin:12px 0 0;line-height:1.55;max-width:380px}
+.panel-r{position:fixed;right:max(14px,2vw);top:60px;bottom:100px;width:clamp(260px,22vw,340px);z-index:10;display:flex;flex-direction:column;gap:8px;overflow:hidden;pointer-events:none}
+.panel-r>*{pointer-events:auto}
+.pnl{background:rgba(15,20,29,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column}
+.pnl h3{font-family:var(--ui);font-size:12.5px;font-weight:500;color:var(--ink);margin:0;padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;letter-spacing:-.005em}
+.pnl h3 .sub{color:var(--ink-4);font-family:var(--mono);font-size:10px;font-weight:400}
+.pnl .body{padding:14px 16px;font-size:12.5px;color:var(--ink-2);max-height:100%;overflow:auto}
+.pnl .body::-webkit-scrollbar{width:4px}
+.pnl .body::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:2px}
+.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--divider);font-family:var(--mono);font-size:11.5px}
+.row:last-child{border-bottom:none}
+.row .k{color:var(--ink-4)}.row .v{color:var(--ink)}.row .v.a{color:var(--accent)}.row .v.w{color:var(--warm)}.row .v.g{color:var(--success)}
+.asset-item{padding:10px 0;border-bottom:1px solid var(--divider);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:.12s}
+.asset-item:last-child{border-bottom:none}
+.asset-item:hover{padding-left:6px}
+.asset-item .l{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.asset-item .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.asset-item .n{font-family:var(--ui);font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asset-item .t{font-family:var(--mono);font-size:9.5px;color:var(--ink-4);letter-spacing:.04em;flex-shrink:0}
+.asset-item.on{color:var(--accent)}
+.asset-item.on .n{color:var(--accent)}
+
+/* Time scrubber */
+.scrub{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:10;width:min(760px,calc(100vw - 28px));background:rgba(15,20,29,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 18px;display:flex;align-items:center;gap:14px}
+.scrub .clk{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.04em;flex-shrink:0;min-width:110px}
+.scrub .tm{font-family:var(--mono);font-size:10px;color:var(--ink-4);margin-top:2px}
+.scrub input[type=range]{flex:1;-webkit-appearance:none;appearance:none;background:transparent;height:18px;margin:0;cursor:pointer}
+.scrub input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,var(--border-2),var(--accent-soft));border-radius:2px}
+.scrub input[type=range]::-moz-range-track{height:3px;background:var(--border-2);border-radius:2px}
+.scrub input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;background:var(--accent);border:2px solid var(--bg);border-radius:50%;margin-top:-6px;box-shadow:0 0 10px rgba(109,217,255,.6)}
+.scrub input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--accent);border:2px solid var(--bg);border-radius:50%}
+.scrub .speed{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:2px;gap:2px}
+.scrub .speed button{background:transparent;border:none;color:var(--ink-3);font-family:var(--mono);font-size:10.5px;padding:4px 10px;cursor:pointer;border-radius:4px;transition:.12s;font-weight:500}
+.scrub .speed button.on{background:var(--accent);color:#06121a}
+.scrub .play{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#06121a;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;transition:.15s}
+.scrub .play:hover{background:var(--accent-bright);transform:scale(1.05)}
+
+/* View presets */
+.views{position:fixed;right:max(14px,2vw);bottom:28px;z-index:10;display:flex;gap:6px;background:rgba(15,20,29,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:var(--r-sm);padding:4px}
+.views button{background:transparent;border:none;color:var(--ink-3);font-family:var(--mono);font-size:10.5px;padding:7px 14px;cursor:pointer;border-radius:4px;transition:.12s;font-weight:500;letter-spacing:.04em}
+.views button.on{background:var(--accent-soft);color:var(--accent)}
+.views button:hover:not(.on){color:var(--ink)}
+
+/* Tooltip */
+.tooltip{position:fixed;z-index:20;background:rgba(6,9,14,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--border-2);border-radius:var(--r-sm);padding:8px 12px;font-family:var(--mono);font-size:11px;color:var(--ink);pointer-events:none;transition:opacity .12s;opacity:0;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.tooltip.on{opacity:1}
+.tooltip .n{color:var(--accent);font-weight:500;margin-bottom:2px}
+.tooltip .d{color:var(--ink-3);font-size:10px}
+
+/* Strike button */
+.strike{position:fixed;right:max(14px,2vw);bottom:80px;z-index:10;background:rgba(15,20,29,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 14px;display:flex;gap:8px;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.strike button{background:var(--danger);color:#06121a;border:none;font-family:var(--ui);font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:4px;cursor:pointer;letter-spacing:.04em;transition:.15s}
+.strike button:hover{background:#FF9BB0}
+
+@media(max-width:900px){
+  .hero-title{top:110px;max-width:calc(100vw - 28px)}
+  .panel-r{position:fixed;right:max(14px,2vw);bottom:150px;top:auto;width:calc(100vw - 28px);max-width:340px;height:auto;flex-direction:row;overflow-x:auto}
+  .panel-r>*{min-width:240px}
+  .views{bottom:80px}
+  .strike{bottom:130px}
+}
+</style>
+</head>
+<body>
+
+<div class="loading" id="loading"><div class="pulse"></div><div>Initializing orbital theater…</div></div>
+
+<div class="bar"><div class="bar-in">
+  <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a class="home" href="./index.html">Portfolio</a><span class="sep">/</span><span class="brand">Orbital Theater</span></div>
+  <div style="display:flex;gap:10px;align-items:center"><span>WebGL · Three.js r128 · Real orbital mechanics</span><span class="sep">/</span><span id="fps">— fps</span></div>
+</div></div>
+
+<div id="canvas-wrap"></div>
+
+<div class="hero-title">
+  <div class="eye">Strategic globe · 3D visualization</div>
+  <h1>The theater <i>in three dimensions</i></h1>
+  <p>Real-time orbital mechanics. ISR sensor footprints projected onto a rotating Earth. Time-scrub across 24 hours to see satellite revisit geometry and theater posture evolve. Click assets for intel.</p>
+</div>
+
+<div class="overlay tl">
+  <span class="chip a">3 satellite constellations</span>
+  <span class="chip">12 theater assets</span>
+  <span class="chip w">Day/night terminator</span>
+  <span class="chip">Keplerian orbits</span>
+</div>
+
+<div class="panel-r">
+  <div class="pnl" style="flex:1;min-height:200px">
+    <h3><span>Assets on station</span><span class="sub" id="count-assets">—</span></h3>
+    <div class="body" id="asset-list"></div>
+  </div>
+  <div class="pnl" style="flex:0 0 auto">
+    <h3><span id="sel-title">Details</span><span class="sub" id="sel-sub">no selection</span></h3>
+    <div class="body" id="sel-body">
+      <div style="color:var(--ink-4);font-family:var(--mono);font-size:11px;line-height:1.6">Click any asset on the globe or in the list to view orbital parameters, sensor footprint, and reach envelope.</div>
+    </div>
+  </div>
+</div>
+
+<div class="strike">
+  <span>Simulate:</span>
+  <button id="btn-strike">Ballistic arc</button>
+</div>
+
+<div class="scrub">
+  <div>
+    <div class="clk" id="clk">—</div>
+    <div class="tm" id="tm">T+0h · real-time</div>
+  </div>
+  <button class="play" id="btn-play">▶</button>
+  <input type="range" min="0" max="86400" value="0" step="1" id="t-slider">
+  <div class="speed" id="speed">
+    <button data-x="1" class="on">1×</button>
+    <button data-x="60">60×</button>
+    <button data-x="600">600×</button>
+    <button data-x="3600">3600×</button>
+  </div>
+</div>
+
+<div class="views" id="views">
+  <button data-v="strategic" class="on">STRATEGIC</button>
+  <button data-v="theater">THEATER</button>
+  <button data-v="tactical">TACTICAL</button>
+  <button data-v="polar">POLAR</button>
+</div>
+
+<div class="tooltip" id="tt"><div class="n"></div><div class="d"></div></div>
+
+<script>
+/* ============================================================
+   Orbital Theater — Three.js r128
+   ============================================================ */
+const EARTH_R = 1.0;        // unit sphere
+const KM_PER_UNIT = 6371;   // 1 unit = Earth radius in km
+const MU = 398600.4418;     // GM in km^3/s^2
+
+// Theater assets (lat, lon in degrees)
+const THEATER = [
+  {id:'cvn70', name:'USS Carl Vinson CSG', type:'CVN', kind:'naval', lat:22.4, lon:66.1, alt:0, info:'Nimitz-class. 44 F-35C/F-18E. Arabian Sea.', reach_km:900},
+  {id:'cvn71', name:'USS Theodore Roosevelt', type:'CVN', kind:'naval', lat:25.2, lon:57.8, alt:0, info:'Gulf of Oman. Supporting Hormuz escort.', reach_km:900},
+  {id:'audeid', name:'Al Udeid AB', type:'AB', kind:'base', lat:25.12, lon:51.32, alt:0, info:'CAOC forward. F-22, F-35, B-1, KC-135.', reach_km:2500},
+  {id:'adhafra', name:'Al Dhafra AB', type:'AB', kind:'base', lat:24.25, lon:54.55, alt:0, info:'ISR hub · MQ-9, U-2, F-35A', reach_km:2200},
+  {id:'prince', name:'Prince Sultan AB', type:'AB', kind:'base', lat:24.06, lon:47.58, alt:0, info:'USAF 378th AEW · F-22A deployed', reach_km:2400},
+  {id:'dg',  name:'Diego Garcia', type:'AB', kind:'base', lat:-7.31, lon:72.41, alt:0, info:'B-2/B-52 launch · 2800nm to Bandar Abbas', reach_km:5200},
+  {id:'fordow', name:'Fordow Enrichment', type:'NUC', kind:'iran', lat:34.88, lon:50.99, alt:0, info:'Underground, ~80m deep. Hardened.', reach_km:0},
+  {id:'natanz', name:'Natanz Enrichment', type:'NUC', kind:'iran', lat:33.72, lon:51.72, alt:0, info:'Primary civilian enrichment site.', reach_km:0},
+  {id:'bandar', name:'Bandar Abbas IRGC-N', type:'NAV', kind:'iran', lat:27.19, lon:56.27, alt:0, info:'IRGC Navy HQ. FAC + ASCM base.', reach_km:0},
+  {id:'tehran', name:'IRGC-QF HQ · Tehran', type:'C2', kind:'iran', lat:35.72, lon:51.40, alt:0, info:'Quds Force command complex.', reach_km:0},
+  {id:'hodeidah', name:'Hodeidah Port', type:'PRT', kind:'houthi', lat:14.80, lon:42.95, alt:0, info:'Primary Iranian resupply node.', reach_km:0},
+  {id:'sanaa', name:"Sana'a Ops Cell", type:'C2', kind:'houthi', lat:15.37, lon:44.19, alt:0, info:'Houthi political + operational leadership.', reach_km:0},
+];
+
+// Satellite constellations (Keplerian-ish)
+// a = semi-major axis (km from Earth center), i = inclination, RAAN = ascending node,
+// M0 = mean anomaly at epoch, e = eccentricity (we use 0 for circular)
+const SATS = [
+  // LEO — ISR constellation (low altitude, ~400 km, inclined)
+  {id:'nros1', name:'NROS-1 (ISR)',   a:6778, i:51.6, raan:10,  M0:0,   kind:'isr', sensorFov:8},
+  {id:'nros2', name:'NROS-2 (ISR)',   a:6778, i:51.6, raan:130, M0:60,  kind:'isr', sensorFov:8},
+  {id:'nros3', name:'NROS-3 (ISR)',   a:6778, i:51.6, raan:250, M0:180, kind:'isr', sensorFov:8},
+  // Higher SAR/EO
+  {id:'lac1',  name:'Lacrosse-1 (SAR)',a:7050, i:68,   raan:45,  M0:0,   kind:'sar', sensorFov:7},
+  {id:'lac2',  name:'Lacrosse-2 (SAR)',a:7050, i:68,   raan:165, M0:90,  kind:'sar', sensorFov:7},
+  // MEO — GPS
+  {id:'gps1',  name:'GPS-IIF-1',      a:26600,i:55,   raan:0,   M0:0,   kind:'gps', sensorFov:14},
+  {id:'gps2',  name:'GPS-IIF-2',      a:26600,i:55,   raan:60,  M0:60,  kind:'gps', sensorFov:14},
+  {id:'gps3',  name:'GPS-IIF-3',      a:26600,i:55,   raan:120, M0:120, kind:'gps', sensorFov:14},
+  // GEO — SBIRS (early warning)
+  {id:'sbirs1',name:'SBIRS-GEO-1',    a:42164,i:0,    raan:0,   M0:0,   kind:'geo', sensorFov:17, lon:30},
+  {id:'sbirs2',name:'SBIRS-GEO-2',    a:42164,i:0,    raan:0,   M0:0,   kind:'geo', sensorFov:17, lon:90},
+];
+
+const KINDS = {
+  naval:  {color:0x6DD9FF, hex:'#6DD9FF', label:'NAVAL'},
+  base:   {color:0x8EE3FF, hex:'#8EE3FF', label:'BASE'},
+  iran:   {color:0xFF7A8A, hex:'#FF7A8A', label:'IRAN'},
+  houthi: {color:0xFFB186, hex:'#FFB186', label:'HOUTHI'},
+  isr:    {color:0xB8A0FF, hex:'#B8A0FF', label:'LEO-ISR'},
+  sar:    {color:0xC9B8FF, hex:'#C9B8FF', label:'LEO-SAR'},
+  gps:    {color:0x7DDBB0, hex:'#7DDBB0', label:'MEO-GPS'},
+  geo:    {color:0xFFE38A, hex:'#FFE38A', label:'GEO'},
+};
+
+// ============ Three.js scene ============
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x06090E);
+scene.fog = new THREE.FogExp2(0x06090E, 0.02);
+
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth/window.innerHeight, 0.01, 1000);
+camera.position.set(0, 0.3, 3.5);
+
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+wrap.appendChild(renderer.domElement);
+
+// ============ Star field ============
+function makeStars(n){
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(n*3);
+  const col = new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const th = Math.random()*Math.PI*2, ph = Math.acos(2*Math.random()-1);
+    const r = 150 + Math.random()*350;
+    pos[i*3]   = r*Math.sin(ph)*Math.cos(th);
+    pos[i*3+1] = r*Math.cos(ph);
+    pos[i*3+2] = r*Math.sin(ph)*Math.sin(th);
+    const b = 0.35 + Math.random()*0.65;
+    // slight color variation
+    const hue = Math.random();
+    if(hue<0.7){ col[i*3]=b; col[i*3+1]=b; col[i*3+2]=b; }
+    else if(hue<0.85){ col[i*3]=b*1.1; col[i*3+1]=b*0.9; col[i*3+2]=b*0.7; }
+    else { col[i*3]=b*0.7; col[i*3+1]=b*0.85; col[i*3+2]=b*1.1; }
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col,3));
+  const mat = new THREE.PointsMaterial({size:0.6, vertexColors:true, sizeAttenuation:false, transparent:true, opacity:0.9});
+  return new THREE.Points(geo, mat);
+}
+scene.add(makeStars(3500));
+
+// ============ Earth (procedural shader) ============
+// Shader-based Earth with procedural continents from layered noise, subtle cyan glow.
+// Day/night based on sun direction.
+const earthVS = `
+varying vec3 vNormal;
+varying vec3 vWorldPos;
+varying vec2 vUv;
+void main(){
+  vNormal = normalize(normalMatrix * normal);
+  vec4 world = modelMatrix * vec4(position,1.0);
+  vWorldPos = world.xyz;
+  vUv = uv;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}`;
+
+const earthFS = `
+precision highp float;
+varying vec3 vNormal;
+varying vec3 vWorldPos;
+varying vec2 vUv;
+uniform vec3 uSun;
+uniform float uTime;
+
+// Hash + 3D value noise
+float hash(vec3 p){ p = fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float noise(vec3 x){
+  vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash(i+vec3(0,0,0)),hash(i+vec3(1,0,0)),f.x),
+                 mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),
+                 mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+float fbm(vec3 p){
+  float v=0.0, a=0.5;
+  for(int k=0;k<6;k++){ v+=a*noise(p); p*=2.03; a*=0.5; }
+  return v;
+}
+
+// Pseudo-world coordinates: bias noise toward realistic continental shapes
+// by using a few warped layers
+float continents(vec3 n){
+  vec3 q = n*1.6;
+  // Large-scale landmasses
+  float c1 = fbm(q);
+  // Finer detail
+  float c2 = fbm(q*4.0 + c1*0.8);
+  // Combined + bias (bias to get more ocean)
+  float v = c1*0.65 + c2*0.35 - 0.48;
+  // Latitude-dependent: fewer lands near poles handled implicitly
+  return v;
+}
+
+void main(){
+  vec3 n = normalize(vNormal);
+  vec3 viewDir = normalize(cameraPosition - vWorldPos);
+  vec3 sun = normalize(uSun);
+  float ndotl = dot(n, sun);
+  
+  // Generate continent mask in model space via world-position on unit sphere
+  // Use object-space normal (since modelMatrix has no scale: world-space pos lies on sphere)
+  vec3 sphereP = normalize(vWorldPos);
+  // Counter-rotate by Earth's own rotation so continents stay fixed relative to lon/lat
+  // Pass rotation via uniform if needed; for now, use static position since we rotate Earth mesh.
+  float h = continents(sphereP);
+  bool isLand = h > 0.0;
+  
+  // Day side colors
+  vec3 ocean_day = vec3(0.030, 0.078, 0.133);   // deep blue-slate
+  vec3 ocean_night = vec3(0.008, 0.020, 0.040);
+  vec3 land_day  = vec3(0.090, 0.165, 0.205);   // dim teal-grey
+  vec3 land_night = vec3(0.035, 0.065, 0.095);
+  
+  // Land ridges (a bit lighter for visible texture)
+  float ridge = fbm(sphereP*9.0);
+  float landShade = 0.85 + ridge*0.35;
+  vec3 landC_day = land_day * landShade;
+  
+  // Coastline glow (thin band around height threshold)
+  float coast = 1.0 - smoothstep(0.0, 0.025, abs(h));
+  
+  vec3 base_day = mix(ocean_day, landC_day, smoothstep(-0.02, 0.02, h));
+  vec3 base_night = mix(ocean_night, land_night*landShade, smoothstep(-0.02, 0.02, h));
+  
+  // City lights on night side (small bright noise on land)
+  float cities = step(0.72, fbm(sphereP*60.0)) * step(0.0, h) * 0.9;
+  vec3 cityGlow = vec3(1.0, 0.78, 0.45) * cities;
+  
+  // Day-night mix with soft terminator
+  float dayF = smoothstep(-0.1, 0.35, ndotl);
+  vec3 col = mix(base_night, base_day, dayF);
+  col += cityGlow * (1.0 - dayF) * 0.8;
+  // Coast highlight (scaled)
+  col += vec3(0.42, 0.78, 0.95) * coast * (0.18 + dayF*0.22);
+  // Subtle land emissive cyan tint for 'data viz' feel
+  col += vec3(0.05,0.22,0.32) * smoothstep(-0.02, 0.05, h) * (0.15 + dayF*0.10);
+  
+  // Specular on ocean (day side)
+  float spec = 0.0;
+  if(!isLand){
+    vec3 halfV = normalize(sun+viewDir);
+    spec = pow(max(dot(n, halfV), 0.0), 48.0) * 0.6 * dayF;
+  }
+  col += vec3(0.6, 0.9, 1.1) * spec;
+  
+  // Atmosphere rim (cyan)
+  float rim = pow(1.0 - max(dot(n, viewDir), 0.0), 2.3);
+  col += vec3(0.25, 0.55, 0.82) * rim * 0.55;
+  
+  // Grid lines (lat/lon)
+  vec3 geo = sphereP;
+  float lat = asin(geo.y);
+  float lon = atan(geo.z, geo.x);
+  float latF = abs(fract(lat*180.0/3.14159/15.0+0.5)-0.5);
+  float lonF = abs(fract(lon*180.0/3.14159/15.0+0.5)-0.5);
+  float gridLat = 1.0 - smoothstep(0.005, 0.020, latF);
+  float gridLon = 1.0 - smoothstep(0.005, 0.020, lonF);
+  col += vec3(0.18,0.30,0.42) * max(gridLat, gridLon) * 0.18;
+  
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const earthMat = new THREE.ShaderMaterial({
+  uniforms: { uSun: {value: new THREE.Vector3(1,0,0)}, uTime: {value: 0} },
+  vertexShader: earthVS,
+  fragmentShader: earthFS,
+});
+
+const earth = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R, 96, 96), earthMat);
+scene.add(earth);
+
+// Atmosphere glow shell (back-side rendered for rim)
+const atmosMat = new THREE.ShaderMaterial({
+  uniforms: {},
+  vertexShader: `varying vec3 vN; varying vec3 vP; void main(){ vN=normalize(normalMatrix*normal); vec4 w = modelMatrix*vec4(position,1.0); vP=w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `varying vec3 vN; varying vec3 vP; void main(){ vec3 v=normalize(cameraPosition-vP); float r=pow(1.0-max(dot(vN,v),0.0), 3.0); gl_FragColor=vec4(0.30,0.65,0.95, r*0.6); }`,
+  side: THREE.BackSide,
+  transparent: true,
+  depthWrite: false,
+});
+const atmos = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R*1.05, 64, 64), atmosMat);
+scene.add(atmos);
+
+// ============ Lat/lon → xyz helpers ============
+function llToXYZ(lat, lon, r=EARTH_R*1.002){
+  const latR = lat * Math.PI/180, lonR = lon * Math.PI/180;
+  const x = r * Math.cos(latR) * Math.cos(lonR);
+  const y = r * Math.sin(latR);
+  const z = r * Math.cos(latR) * Math.sin(lonR);
+  return new THREE.Vector3(x, y, z);
+}
+
+// ============ Theater markers ============
+// Each: a glowing dot on the surface + a vertical beam
+const markerGroup = new THREE.Group(); scene.add(markerGroup);
+const markerData = [];
+
+function makeMarker(a){
+  const kind = KINDS[a.kind];
+  const col = new THREE.Color(kind.color);
+  const pos = llToXYZ(a.lat, a.lon);
+  const normal = pos.clone().normalize();
+  const grp = new THREE.Group();
+  grp.position.copy(pos);
+  // Orient the group so +Y points outward
+  grp.lookAt(pos.clone().multiplyScalar(2));
+  // Actually we want +Y along normal, so:
+  grp.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), normal);
+
+  // Dot (small sphere)
+  const dot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.008, 12, 12),
+    new THREE.MeshBasicMaterial({color: col})
+  );
+  grp.add(dot);
+
+  // Beam (cylinder pointing outward along local +Z)
+  const beamH = 0.15;
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.001, 0.0025, beamH, 8, 1, true),
+    new THREE.MeshBasicMaterial({color: col, transparent:true, opacity:0.55, depthWrite:false})
+  );
+  beam.rotation.x = Math.PI/2;
+  beam.position.z = beamH/2;
+  grp.add(beam);
+
+  // Halo ring
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.012, 0.022, 32),
+    new THREE.MeshBasicMaterial({color: col, transparent:true, opacity:0.35, side:THREE.DoubleSide, depthWrite:false})
+  );
+  ring.rotation.x = Math.PI/2;
+  ring.position.z = 0.001;
+  grp.add(ring);
+
+  markerGroup.add(grp);
+  markerData.push({asset:a, group:grp, dot, beam, ring, pos:pos.clone(), selected:false});
+}
+THEATER.forEach(makeMarker);
+
+// ============ Reach rings (optional) ============
+// Visualize operational reach for naval/base assets as a surface circle
+function makeReachRing(a){
+  if(!a.reach_km || a.reach_km <= 0) return null;
+  // angular radius = reach_km / EarthR_km
+  const alpha = a.reach_km / KM_PER_UNIT;
+  const segments = 96;
+  const pos = llToXYZ(a.lat, a.lon);
+  const center = pos.clone().normalize();
+  // Build circle perpendicular to center axis
+  const up = Math.abs(center.y) < 0.95 ? new THREE.Vector3(0,1,0) : new THREE.Vector3(1,0,0);
+  const u = new THREE.Vector3().crossVectors(up, center).normalize();
+  const v = new THREE.Vector3().crossVectors(center, u).normalize();
+  const pts = [];
+  const ringR = Math.sin(alpha) * EARTH_R;
+  const ringH = Math.cos(alpha) * EARTH_R;
+  for(let i=0;i<=segments;i++){
+    const t = i/segments * Math.PI*2;
+    const p = center.clone().multiplyScalar(ringH).add(u.clone().multiplyScalar(Math.cos(t)*ringR)).add(v.clone().multiplyScalar(Math.sin(t)*ringR));
+    // Slightly raise above surface
+    p.normalize().multiplyScalar(EARTH_R*1.003);
+    pts.push(p);
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const col = new THREE.Color(KINDS[a.kind].color);
+  const mat = new THREE.LineBasicMaterial({color: col, transparent:true, opacity:0.35});
+  return new THREE.Line(geo, mat);
+}
+const reachGroup = new THREE.Group(); scene.add(reachGroup);
+THEATER.forEach(a => { const r = makeReachRing(a); if(r) reachGroup.add(r); });
+
+// ============ Satellites ============
+// Circular orbit propagation: at time t (seconds), mean motion n = sqrt(mu/a^3)
+// M(t) = M0 + n*t  (mean anomaly), for circular orbit = true anomaly
+const satGroup = new THREE.Group(); scene.add(satGroup);
+const satData = [];
+
+function makeSat(s){
+  const grp = new THREE.Group();
+  const col = new THREE.Color(KINDS[s.kind].color);
+  // Satellite mesh (small octahedron)
+  const body = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.012, 0),
+    new THREE.MeshBasicMaterial({color: col})
+  );
+  grp.add(body);
+  // Glow sprite
+  const spriteMat = new THREE.SpriteMaterial({color: col, transparent:true, opacity:0.75, depthWrite:false});
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.scale.set(0.04,0.04,1);
+  grp.add(sprite);
+
+  // Orbit line
+  const orbitPts = [];
+  const N = 128;
+  const a = s.a / KM_PER_UNIT;
+  for(let k=0;k<=N;k++){
+    const theta = k/N * Math.PI*2;
+    // Position in orbital plane
+    const x0 = a * Math.cos(theta);
+    const y0 = a * Math.sin(theta);
+    const z0 = 0;
+    // Rotate by inclination (around x-axis), then RAAN (around y-axis)
+    const iR = s.i * Math.PI/180;
+    const rR = s.raan * Math.PI/180;
+    // around orbital-plane x-axis
+    let X = x0, Y = y0*Math.cos(iR) - z0*Math.sin(iR), Z = y0*Math.sin(iR) + z0*Math.cos(iR);
+    // rotate around Y by RAAN
+    const X2 = X*Math.cos(rR) + Z*Math.sin(rR), Z2 = -X*Math.sin(rR) + Z*Math.cos(rR);
+    orbitPts.push(new THREE.Vector3(X2, Y, Z2));
+  }
+  const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPts);
+  const orbitMat = new THREE.LineBasicMaterial({color: col, transparent:true, opacity:0.18});
+  const orbit = new THREE.Line(orbitGeo, orbitMat);
+  satGroup.add(orbit);
+  satGroup.add(grp);
+
+  // Sensor cone (cylinder approximating a cone projected onto sphere)
+  const sensorMat = new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:0.10, side:THREE.DoubleSide, depthWrite:false});
+  // We'll build a cone dynamically each frame that goes from sat to surface ellipse
+  // For simplicity, use a ConeGeometry and orient it
+  const coneGeo = new THREE.ConeGeometry(0.2, 1, 32, 1, true);
+  const cone = new THREE.Mesh(coneGeo, sensorMat);
+  cone.visible = (s.kind === 'isr' || s.kind === 'sar' || s.kind === 'geo');
+  grp.add(cone);
+
+  satData.push({sat:s, group:grp, body, sprite, orbit, cone, period: 2*Math.PI*Math.sqrt(Math.pow(s.a,3)/MU)});
+}
+SATS.forEach(makeSat);
+
+function propagateSat(s, tSec){
+  const a_u = s.sat.a / KM_PER_UNIT;
+  const n = Math.sqrt(MU / Math.pow(s.sat.a, 3)); // rad/s
+  const M0 = s.sat.M0 * Math.PI/180;
+  const theta = M0 + n * tSec;
+  const iR = s.sat.i * Math.PI/180;
+  const rR = s.sat.raan * Math.PI/180;
+  // Position in orbital plane
+  const x0 = a_u * Math.cos(theta);
+  const y0 = a_u * Math.sin(theta);
+  // Rotate
+  const X = x0;
+  const Y = y0 * Math.cos(iR);
+  const Z = y0 * Math.sin(iR);
+  const X2 = X * Math.cos(rR) + Z * Math.sin(rR);
+  const Z2 = -X * Math.sin(rR) + Z * Math.cos(rR);
+  return new THREE.Vector3(X2, Y, Z2);
+}
+
+function updateSat(s, tSec){
+  const p = propagateSat(s, tSec);
+  s.group.position.copy(p);
+  // Sensor cone: orient it from sat toward Earth center
+  if(s.cone){
+    const dir = p.clone().negate().normalize();
+    // Cone's default is along +Y, pointing downward (apex at top). We want apex at sat, base toward Earth.
+    const coneLen = p.length() - EARTH_R;
+    s.cone.scale.y = coneLen;
+    const fovR = s.sat.sensorFov * Math.PI/180;
+    s.cone.scale.x = Math.tan(fovR) * coneLen / 0.2;
+    s.cone.scale.z = Math.tan(fovR) * coneLen / 0.2;
+    // Position the cone so its base sits at surface: midpoint halfway from sat to surface along dir
+    s.cone.position.copy(dir.clone().multiplyScalar(coneLen*0.5));
+    // Orient: cone's +Y should point along dir
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+    // But we want base down (toward surface) and apex at origin (sat), so negate:
+    // THREE ConeGeometry has apex at +Y top. We want apex at sat (origin), base at dir (down). So align -Y with dir.
+    const q2 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0), dir);
+    s.cone.quaternion.copy(q2);
+  }
+}
+
+// ============ Ballistic arc ============
+const arcGroup = new THREE.Group(); scene.add(arcGroup);
+function ballisticArc(fromLL, toLL, apexFrac=0.08){
+  const from = llToXYZ(fromLL[0], fromLL[1]);
+  const to = llToXYZ(toLL[0], toLL[1]);
+  // Arc through great-circle; apex above midpoint
+  const N = 96;
+  const pts = [];
+  for(let k=0;k<=N;k++){
+    const t = k/N;
+    const p = from.clone().multiplyScalar(1-t).add(to.clone().multiplyScalar(t)).normalize();
+    const h = EARTH_R*(1 + apexFrac * Math.sin(t*Math.PI));
+    pts.push(p.multiplyScalar(h));
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineBasicMaterial({color: 0xFF7A8A, transparent:true, opacity:1});
+  const line = new THREE.Line(geo, mat);
+  // animate: draw progressively via drawRange
+  geo.setDrawRange(0, 0);
+  line.userData.totalPts = pts.length;
+  line.userData.drawn = 0;
+  line.userData.speed = 1.8; // points per frame
+  line.userData.ttl = 1200;  // fade after impact
+  arcGroup.add(line);
+  return line;
+}
+
+function animateArcs(){
+  const toRemove = [];
+  arcGroup.children.forEach(line => {
+    if(line.userData.drawn < line.userData.totalPts){
+      line.userData.drawn += line.userData.speed;
+      line.geometry.setDrawRange(0, Math.min(line.userData.drawn, line.userData.totalPts));
+    } else {
+      line.userData.ttl -= 16;
+      line.material.opacity = Math.max(0, line.userData.ttl/1200);
+      if(line.userData.ttl <= 0) toRemove.push(line);
+    }
+  });
+  toRemove.forEach(l => arcGroup.remove(l));
+}
+
+// ============ Sun direction ============
+// Sun position based on simulated time (1-year cycle simplified)
+function sunDir(epochSec){
+  // Day of year approximation
+  const day = (epochSec / 86400) % 365.25;
+  const hour = (epochSec / 3600) % 24;
+  // Simplified: sun longitude changes with time of day (ignoring season for now)
+  const lon = -hour/24 * Math.PI*2 + Math.PI; // at hour 0 UTC, sun is over 180°... approximate
+  const lat = 0; // simplified, equinox
+  const x = Math.cos(lat) * Math.cos(lon);
+  const y = Math.sin(lat);
+  const z = Math.cos(lat) * Math.sin(lon);
+  return new THREE.Vector3(x, y, z).normalize();
+}
+
+// ============ Earth rotation ============
+// Earth rotates once per sidereal day
+const EARTH_ROT_RATE = 2*Math.PI / 86164; // rad/s
+function earthRotationY(epochSec){
+  return EARTH_ROT_RATE * epochSec;
+}
+
+// ============ Camera controls ============
+const yaw = {v: 0};  // around Y axis
+const pitch = {v: 0.3};
+const distance = {v: 3.5};
+let isDragging = false, px=0, py=0;
+
+renderer.domElement.addEventListener('mousedown', e => { isDragging=true; px=e.clientX; py=e.clientY; renderer.domElement.classList.add('dragging'); });
+window.addEventListener('mouseup', () => { isDragging=false; renderer.domElement.classList.remove('dragging'); });
+window.addEventListener('mousemove', e => {
+  if(!isDragging) return;
+  const dx = e.clientX - px, dy = e.clientY - py;
+  yaw.v -= dx * 0.005;
+  pitch.v -= dy * 0.005;
+  pitch.v = Math.max(-Math.PI/2+0.05, Math.min(Math.PI/2-0.05, pitch.v));
+  px = e.clientX; py = e.clientY;
+});
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  const f = e.deltaY > 0 ? 1.1 : 0.9;
+  distance.v = Math.max(1.35, Math.min(30, distance.v * f));
+}, {passive:false});
+
+// Touch support (single-finger drag)
+renderer.domElement.addEventListener('touchstart', e => { if(e.touches.length===1){ isDragging=true; px=e.touches[0].clientX; py=e.touches[0].clientY; }});
+renderer.domElement.addEventListener('touchmove', e => {
+  if(!isDragging || e.touches.length!==1) return;
+  const dx = e.touches[0].clientX - px, dy = e.touches[0].clientY - py;
+  yaw.v -= dx * 0.005; pitch.v -= dy * 0.005;
+  pitch.v = Math.max(-Math.PI/2+0.05, Math.min(Math.PI/2-0.05, pitch.v));
+  px = e.touches[0].clientX; py = e.touches[0].clientY;
+  e.preventDefault();
+}, {passive:false});
+renderer.domElement.addEventListener('touchend', () => { isDragging=false; });
+
+function updateCamera(){
+  const r = distance.v;
+  camera.position.x = r * Math.cos(pitch.v) * Math.sin(yaw.v);
+  camera.position.y = r * Math.sin(pitch.v);
+  camera.position.z = r * Math.cos(pitch.v) * Math.cos(yaw.v);
+  camera.lookAt(0, 0, 0);
+}
+
+// View presets
+const VIEWS = {
+  strategic: {yaw: 0.8, pitch: 0.3, distance: 3.5},
+  theater:   {yaw: 0.85, pitch: 0.4, distance: 2.2},
+  tactical:  {yaw: 0.85, pitch: 0.35, distance: 1.6},
+  polar:     {yaw: 0.0, pitch: 1.3, distance: 3.2},
+};
+function animateToView(v){
+  const tgt = VIEWS[v];
+  const start = {yaw:yaw.v, pitch:pitch.v, distance:distance.v};
+  const t0 = performance.now();
+  const dur = 900;
+  function step(){
+    const now = performance.now();
+    const t = Math.min(1, (now-t0)/dur);
+    const ease = t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+    yaw.v = start.yaw + (tgt.yaw - start.yaw) * ease;
+    pitch.v = start.pitch + (tgt.pitch - start.pitch) * ease;
+    distance.v = start.distance + (tgt.distance - start.distance) * ease;
+    if(t<1) requestAnimationFrame(step);
+  }
+  step();
+}
+
+document.querySelectorAll('#views button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#views button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  animateToView(b.dataset.v);
+}));
+
+// ============ Time control ============
+// Start epoch: "now" in simulation = March 16, 2026 12:00 UTC
+let baseEpoch = new Date('2026-03-16T12:00:00Z').getTime() / 1000;
+let simTime = 0; // seconds offset from baseEpoch, within 24h window [-12h, +12h]
+let playing = true;
+let speed = 1;
+
+const tSlider = document.getElementById('t-slider');
+tSlider.min = -43200; tSlider.max = 43200; tSlider.value = 0; tSlider.step = 60;
+tSlider.addEventListener('input', e => { simTime = +e.target.value; playing = false; document.getElementById('btn-play').textContent = '▶'; });
+
+document.getElementById('btn-play').addEventListener('click', () => {
+  playing = !playing;
+  document.getElementById('btn-play').textContent = playing ? '❚❚' : '▶';
+});
+document.querySelectorAll('#speed button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#speed button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); speed = +b.dataset.x;
+}));
+
+function fmtTime(epochSec){
+  const d = new Date(epochSec*1000);
+  const z = n => String(n).padStart(2,'0');
+  return `${d.getUTCFullYear()}-${z(d.getUTCMonth()+1)}-${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}:${z(d.getUTCSeconds())}Z`;
+}
+
+// ============ Asset list UI ============
+function renderAssets(){
+  const list = document.getElementById('asset-list');
+  const items = [...THEATER.map(a => ({...a, cat:'surface'})), ...SATS.map(s => ({id:s.id, name:s.name, kind:s.kind, cat:'orbital'}))];
+  list.innerHTML = items.map(a => {
+    const kind = KINDS[a.kind];
+    return `<div class="asset-item" data-id="${a.id}"><div class="l"><span class="dot" style="background:${kind.hex}"></span><span class="n">${a.name}</span></div><span class="t">${kind.label}</span></div>`;
+  }).join('');
+  document.getElementById('count-assets').textContent = items.length;
+  list.querySelectorAll('.asset-item').forEach(el => el.addEventListener('click', () => selectAsset(el.dataset.id)));
+}
+renderAssets();
+
+function selectAsset(id){
+  document.querySelectorAll('.asset-item').forEach(el => el.classList.toggle('on', el.dataset.id===id));
+  // Highlight marker or satellite
+  markerData.forEach(m => { m.selected = (m.asset.id === id); m.ring.material.opacity = m.selected ? 0.9 : 0.35; });
+  let info = '', name = '', sub = '';
+  const surf = THEATER.find(a => a.id===id);
+  const sat = SATS.find(s => s.id===id);
+  if(surf){
+    name = surf.name; sub = KINDS[surf.kind].label;
+    info = `<div class="row"><span class="k">Type</span><span class="v">${surf.type}</span></div>
+      <div class="row"><span class="k">Latitude</span><span class="v">${surf.lat.toFixed(3)}°</span></div>
+      <div class="row"><span class="k">Longitude</span><span class="v">${surf.lon.toFixed(3)}°</span></div>
+      ${surf.reach_km?`<div class="row"><span class="k">Ops reach</span><span class="v a">${surf.reach_km} km</span></div>`:''}
+      <div style="margin-top:10px;font-size:12px;line-height:1.55;color:var(--ink-3)">${surf.info}</div>`;
+  } else if(sat){
+    const period = 2*Math.PI*Math.sqrt(Math.pow(sat.a,3)/MU) / 60;
+    const alt = sat.a - 6371;
+    name = sat.name; sub = KINDS[sat.kind].label;
+    info = `<div class="row"><span class="k">Altitude</span><span class="v">${alt.toFixed(0)} km</span></div>
+      <div class="row"><span class="k">Semi-major a</span><span class="v">${sat.a.toFixed(0)} km</span></div>
+      <div class="row"><span class="k">Inclination</span><span class="v">${sat.i.toFixed(1)}°</span></div>
+      <div class="row"><span class="k">RAAN</span><span class="v">${sat.raan}°</span></div>
+      <div class="row"><span class="k">Period</span><span class="v a">${period.toFixed(1)} min</span></div>
+      <div class="row"><span class="k">Sensor FOV</span><span class="v">${sat.sensorFov}° half-angle</span></div>`;
+  }
+  document.getElementById('sel-title').textContent = name || 'Details';
+  document.getElementById('sel-sub').textContent = sub || 'no selection';
+  document.getElementById('sel-body').innerHTML = info || '<div style="color:var(--ink-4);font-size:11px">No selection.</div>';
+}
+
+// ============ Raycasting for click-to-select on markers ============
+const raycaster = new THREE.Raycaster();
+raycaster.params.Points = {threshold: 0.02};
+const mouse = new THREE.Vector2();
+function onClick(e){
+  if(isDragging) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  // Check markers
+  const dots = markerData.map(m => m.dot);
+  const hits = raycaster.intersectObjects(dots, false);
+  if(hits.length){
+    const d = hits[0].object;
+    const m = markerData.find(x => x.dot === d);
+    if(m) selectAsset(m.asset.id);
+    return;
+  }
+  // Check sats
+  const satBodies = satData.map(s => s.body);
+  const sh = raycaster.intersectObjects(satBodies, false);
+  if(sh.length){
+    const s = satData.find(x => x.body === sh[0].object);
+    if(s) selectAsset(s.sat.id);
+  }
+}
+renderer.domElement.addEventListener('click', onClick);
+
+// Tooltip on hover
+const tt = document.getElementById('tt');
+function onMouseMove(e){
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const dots = markerData.map(m => m.dot);
+  const satBodies = satData.map(s => s.body);
+  const hits = [...raycaster.intersectObjects(dots,false), ...raycaster.intersectObjects(satBodies,false)];
+  if(hits.length){
+    const obj = hits[0].object;
+    const m = markerData.find(x => x.dot === obj);
+    const s = satData.find(x => x.body === obj);
+    const a = m ? m.asset : (s ? s.sat : null);
+    if(a){
+      tt.querySelector('.n').textContent = a.name;
+      tt.querySelector('.d').textContent = KINDS[a.kind].label + (a.type?' · '+a.type:'');
+      tt.style.left = (e.clientX+12)+'px';
+      tt.style.top = (e.clientY+12)+'px';
+      tt.classList.add('on');
+      renderer.domElement.style.cursor = 'pointer';
+      return;
+    }
+  }
+  tt.classList.remove('on');
+  renderer.domElement.style.cursor = isDragging ? 'grabbing' : 'grab';
+}
+renderer.domElement.addEventListener('mousemove', onMouseMove);
+
+// ============ Strike button ============
+document.getElementById('btn-strike').addEventListener('click', () => {
+  // Pick random pair: e.g., Diego Garcia → Fordow
+  const from = THEATER.find(a => a.id === 'dg');
+  const to = THEATER.find(a => a.id === ['fordow','natanz','bandar','tehran'][Math.floor(Math.random()*4)]);
+  ballisticArc([from.lat, from.lon], [to.lat, to.lon], 0.12);
+  // Brief selection hint
+  selectAsset(to.id);
+});
+
+// ============ Window resize ============
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ============ Main loop ============
+let lastT = performance.now();
+let fps = 0, fpsAccum = 0, fpsCount = 0;
+
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt = (now - lastT)/1000;
+  lastT = now;
+  // fps
+  fpsAccum += dt; fpsCount++;
+  if(fpsAccum > 0.5){ fps = fpsCount/fpsAccum; fpsAccum = 0; fpsCount = 0; document.getElementById('fps').textContent = fps.toFixed(0)+' fps'; }
+
+  if(playing){
+    simTime += dt * speed;
+    if(simTime > 43200) simTime = -43200;
+    if(simTime < -43200) simTime = 43200;
+    tSlider.value = simTime;
+  }
+  const epoch = baseEpoch + simTime;
+  document.getElementById('clk').textContent = fmtTime(epoch);
+  const tt = simTime;
+  const sign = tt>=0?'+':'-';
+  const h = Math.floor(Math.abs(tt)/3600), m = Math.floor((Math.abs(tt)%3600)/60);
+  document.getElementById('tm').textContent = `T${sign}${h}h${String(m).padStart(2,'0')} · ${speed}× · baseline 16 Mar 2026 12:00Z`;
+
+  // Earth rotation
+  earth.rotation.y = earthRotationY(epoch);
+  atmos.rotation.y = earth.rotation.y;
+  // Markers and reach rings rotate with earth
+  markerGroup.rotation.y = earth.rotation.y;
+  reachGroup.rotation.y = earth.rotation.y;
+  // Sun direction (in world space, not rotating with Earth)
+  const sd = sunDir(epoch);
+  earthMat.uniforms.uSun.value.copy(sd);
+  earthMat.uniforms.uTime.value = now/1000;
+
+  // Satellites
+  satData.forEach(s => updateSat(s, epoch));
+  // Satellite orbits don't rotate with Earth (fixed in inertial frame)
+
+  // Pulse markers
+  markerData.forEach(m => {
+    const scale = m.selected ? 1.0 + 0.5*Math.sin(now/250) : 0.85 + 0.15*Math.sin(now/600 + m.pos.x*10);
+    m.ring.scale.set(scale, scale, 1);
+  });
+  // Satellite sprites pulse
+  satData.forEach(s => {
+    const scale = 0.04 * (0.85 + 0.15*Math.sin(now/400));
+    s.sprite.scale.set(scale, scale, 1);
+  });
+
+  animateArcs();
+
+  updateCamera();
+  renderer.render(scene, camera);
+}
+
+// Kick off
+document.getElementById('loading').classList.add('done');
+requestAnimationFrame(animate);
+
+// Pre-select Fordow
+setTimeout(() => selectAsset('fordow'), 800);
+</script>
+</body>
+</html>
